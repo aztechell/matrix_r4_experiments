@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Визуализатор turnDeg</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --soft: #f8fafc;
+      --border: #d7dde5;
+      --border-strong: #aab4c0;
+      --text: #16212b;
+      --muted: #62707f;
+      --accent: #0b6f85;
+      --accent-2: #1b7f4d;
+      --orange: #b45309;
+      --red: #b42318;
+      --blue: #2563eb;
+      --grid: #e5eaf0;
+      --shadow: 0 8px 28px rgba(27, 39, 51, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(292px, 360px) minmax(0, 1fr);
+      gap: 16px;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .controls {
+      align-self: start;
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls h1 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .section {
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented label {
+      display: block;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .segmented input:checked + label {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(11, 111, 133, 0.25);
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .field label {
+      min-width: 0;
+      font-weight: 650;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      text-align: right;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      outline: 2px solid rgba(11, 111, 133, 0.15);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .button {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      padding: 8px 11px;
+    }
+
+    .button:hover {
+      background: var(--soft);
+    }
+
+    .call {
+      overflow: auto;
+      margin: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #101820;
+      color: #d7f5e8;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre;
+    }
+
+    .note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(180, 35, 24, 0.25);
+      border-radius: 6px;
+      background: #fff4f2;
+      color: var(--red);
+      font-size: 13px;
+    }
+
+    .main {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .topbar p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(11, 111, 133, 0.1);
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .stat-label {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      margin-top: 2px;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chart-card {
+      min-width: 0;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 16px;
+      height: 3px;
+      border-radius: 3px;
+      background: currentColor;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 290px;
+    }
+
+    .wide canvas {
+      height: 330px;
+    }
+
+    @media (max-width: 1060px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+        max-height: none;
+      }
+
+      .stats {
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 10px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .stats,
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-card.wide {
+        grid-column: auto;
+      }
+
+      canvas,
+      .wide canvas {
+        height: 250px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="controls">
+      <h1>Визуализатор turnDeg</h1>
+      <p class="subtitle">Эксперименты с профилями поворота для MatrixEncoderMotionV0 / V1 / V2.</p>
+
+      <section class="section">
+        <div class="section-title">Версия</div>
+        <div class="segmented" id="modelPicker"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Вызов</div>
+        <div id="fields"></div>
+        <div class="actions">
+          <button class="button" id="resetButton" type="button">Сброс</button>
+          <button class="button" id="csvButton" type="button">Скачать CSV</button>
+        </div>
+        <div class="status" id="statusBox"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Значения скетча</div>
+        <pre class="call" id="callPreview"></pre>
+        <p class="note">Синхронизация в повороте здесь не симулируется. В скетче оба колеса управляются через moveTankMm с противоположными направлениями и одинаковым путем колес.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Основной цикл</div>
+        <pre class="call" id="loopPreview"></pre>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <h2 id="profileTitle">Профиль поворота MatrixEncoderMotionV0</h2>
+          <p id="profileSubtitle">Профиль поворота по расстоянию колес.</p>
+        </div>
+        <div class="pill" id="resultPill">готово</div>
+      </section>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="chart-grid">
+        <article class="chart-card wide">
+          <div class="chart-head">
+            <h3 class="chart-title" id="outputAngleTitle">Команда от угла</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--accent);"><span class="swatch"></span><span id="outputLegendText">команда setSpeed</span></span>
+              <span class="legend-item" style="color: var(--muted);"><span class="swatch"></span><span id="limitLegendText">лимит</span></span>
+              <span class="legend-item" style="color: var(--orange);"><span class="swatch"></span>начало торможения</span>
+            </div>
+          </div>
+          <canvas id="outputAngleChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">Угол</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--accent-2);"><span class="swatch"></span>град</span>
+            </div>
+          </div>
+          <canvas id="angleChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title" id="outputTimeTitle">Команда</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--accent);"><span class="swatch"></span><span id="outputTimeLegendText">setSpeed</span></span>
+            </div>
+          </div>
+          <canvas id="outputTimeChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title" id="accelTitle">Наклон команды</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--blue);"><span class="swatch"></span><span id="accelLegendText">цель</span></span>
+              <span class="legend-item" style="color: var(--muted);"><span class="swatch"></span><span id="desiredLegendText">желание</span></span>
+            </div>
+          </div>
+          <canvas id="accelChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">Условие торможения</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--red);"><span class="swatch"></span><span id="brakeLegendText">тормозной путь</span></span>
+              <span class="legend-item" style="color: var(--accent-2);"><span class="swatch"></span>остаток</span>
+            </div>
+          </div>
+          <canvas id="brakeChart"></canvas>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PI = 3.1415926;
+
+    const DEFAULTS = {
+      model: "v0",
+      angleDeg: 90,
+      wheelBaseMm: 142,
+      maxCmd: 40,
+      minCmd: 12,
+      rampMm: 60,
+      maxAngularSpeedDegS: 180,
+      accelDegS2: 720,
+      jerkDegS3: 10000,
+      controlDtMs: 10,
+      stopToleranceMm: 1
+    };
+
+    const MODEL_DEFS = [
+      {
+        key: "v0",
+        label: "V0",
+        title: "Профиль поворота MatrixEncoderMotionV0",
+        subtitle: "Профиль по расстоянию: turnDeg переводит угол робота в путь колес, затем smoothstep превращает путь колес в команду setSpeed.",
+        loop: `wheelDistance = wheelBase * PI * abs(angleDeg) / 360
+accelT = traveledWheelMm / rampMm
+decelT = remainingWheelMm / rampMm
+shape = min(smoothstep(accelT), smoothstep(decelT))
+
+cmd = minCmd + (maxCmd - minCmd) * shape`
+      },
+      {
+        key: "v1",
+        label: "V1",
+        title: "Профиль поворота MatrixEncoderMotionV1",
+        subtitle: "Старая логика: turnDeg переводит угловые speed/accel/jerk в мм колес, затем использует переключение через stopDistance.",
+        loop: `wheelSpeed = wheelBase * PI * maxAngularSpeed / 360
+stopDistance = sCurveStopDistance(v, a)
+if (remaining <= stopDistance + tolerance)
+  desiredAccel = -accel;
+else if (targetSpeed < maxSpeed)
+  desiredAccel = accel;`
+      },
+      {
+        key: "v2",
+        label: "V2",
+        title: "Профиль поворота MatrixEncoderMotionV2",
+        subtitle: "Новая логика: turnDeg переводит угловые единицы в мм колес, затем использует ограничитель скорости.",
+        loop: `speedLimit = speedLimitByRemainingDistance(remaining)
+wantedSpeed = min(maxSpeed, speedLimit)
+desiredAccel = (wantedSpeed - targetSpeed) / dt
+desiredAccel = constrain(desiredAccel, -accel, accel)`
+      }
+    ];
+
+    const FIELD_DEFS = [
+      { key: "angleDeg", label: "angleDeg", unit: "град", min: -720, max: 720, step: 5 },
+      { key: "wheelBaseMm", label: "WHEEL_BASE_MM", unit: "мм", min: 80, max: 220, step: 1 },
+      { key: "maxCmd", label: "maxCmd", unit: "setSpeed", min: 1, max: 100, step: 1, models: ["v0"] },
+      { key: "minCmd", label: "DRIVE_MIN_CMD", unit: "setSpeed", min: 1, max: 100, step: 1, models: ["v0"] },
+      { key: "rampMm", label: "turn rampMm", unit: "мм колеса", min: 1, max: 250, step: 1, models: ["v0"] },
+      { key: "maxAngularSpeedDegS", label: "maxAngularSpeedDegS", unit: "град/с", min: 5, max: 720, step: 5, models: ["v1", "v2"] },
+      { key: "accelDegS2", label: "accelDegS2", unit: "град/с^2", min: 20, max: 3000, step: 20, models: ["v1", "v2"] },
+      { key: "jerkDegS3", label: "jerkDegS3", unit: "град/с^3", min: 100, max: 60000, step: 100, models: ["v1", "v2"] },
+      { key: "controlDtMs", label: "DRIVE.controlPeriodMs", unit: "мс", min: 1, max: 50, step: 1 },
+      { key: "stopToleranceMm", label: "DRIVE_STOP_TOLERANCE_MM", unit: "мм колеса", min: 0, max: 10, step: 0.1 }
+    ];
+
+    const state = { ...DEFAULTS };
+    let lastSimulation = null;
+
+    const colors = {
+      accent: "#0b6f85",
+      accent2: "#1b7f4d",
+      orange: "#b45309",
+      red: "#b42318",
+      blue: "#2563eb",
+      muted: "#62707f",
+      grid: "#e5eaf0",
+      border: "#aab4c0"
+    };
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function approachFloat(current, target, maxStep) {
+      if (current < target) {
+        current += maxStep;
+        if (current > target) current = target;
+      } else if (current > target) {
+        current -= maxStep;
+        if (current < target) current = target;
+      }
+      return current;
+    }
+
+    function angleToWheelMm(angleDeg, wheelBaseMm) {
+      return wheelBaseMm * PI * Math.abs(angleDeg) / 360;
+    }
+
+    function wheelMmToAngleDeg(wheelMm, wheelBaseMm) {
+      return wheelMm * 360 / (wheelBaseMm * PI);
+    }
+
+    function angularToWheelSpeed(valueDeg, wheelBaseMm) {
+      return wheelBaseMm * PI * Math.abs(valueDeg) / 360;
+    }
+
+    function sCurveStopDistance(speedMmS, accelMmS2, maxAccelMmS2, jerkMmS3) {
+      if (speedMmS <= 0) return 0;
+      const brakeDistance = speedMmS * speedMmS / (2 * maxAccelMmS2);
+      const accelChangeTime = (maxAccelMmS2 + Math.max(accelMmS2, 0)) / jerkMmS3;
+      const jerkReserve = speedMmS * accelChangeTime;
+      return brakeDistance + jerkReserve;
+    }
+
+    function driveTimeoutMsByMm(distanceMm, maxSpeedMmS, accelMmS2, jerkMmS3) {
+      const cruiseTimeMs = distanceMm * 1000 / maxSpeedMmS;
+      const rampTimeMs = maxSpeedMmS * 1000 / accelMmS2;
+      const jerkTimeMs = accelMmS2 * 1000 / jerkMmS3;
+      return clamp(Math.trunc(1500 + cruiseTimeMs + rampTimeMs * 2 + jerkTimeMs * 4), 2500, 15000);
+    }
+
+    function speedLimitByRemainingDistance(remainingMm, currentAccelMmS2, maxSpeedMmS, accelMmS2, jerkMmS3) {
+      if (remainingMm <= 0) return 0;
+      let low = 0;
+      let high = maxSpeedMmS;
+
+      for (let i = 0; i < 28; i += 1) {
+        const mid = (low + high) / 2;
+        const stopDistance = sCurveStopDistance(mid, currentAccelMmS2, accelMmS2, jerkMmS3);
+        if (stopDistance <= remainingMm) low = mid;
+        else high = mid;
+      }
+
+      return low;
+    }
+
+    function smoothstep(t) {
+      return t * t * (3 - 2 * t);
+    }
+
+    function smoothstepCommand(traveledMm, remainingMm, maxCmd, minCmd, rampMm) {
+      const accelT = clamp(traveledMm / rampMm, 0, 1);
+      const decelT = clamp(remainingMm / rampMm, 0, 1);
+      return minCmd + (maxCmd - minCmd) * Math.min(smoothstep(accelT), smoothstep(decelT));
+    }
+
+    function validate(input) {
+      const errors = [];
+      if (!Number.isFinite(input.angleDeg) || input.angleDeg === 0) errors.push("angleDeg не должен быть равен нулю.");
+      if (!(input.wheelBaseMm > 0)) errors.push("WHEEL_BASE_MM должен быть больше 0.");
+      if (input.model === "v0") {
+        if (!(input.maxCmd > 0)) errors.push("maxCmd должен быть больше 0.");
+        if (!(input.minCmd > 0)) errors.push("DRIVE_MIN_CMD должен быть больше 0.");
+        if (!(input.rampMm > 0)) errors.push("rampMm должен быть больше 0.");
+      } else {
+        if (!(input.maxAngularSpeedDegS > 0)) errors.push("maxAngularSpeedDegS должен быть больше 0.");
+        if (!(input.accelDegS2 > 0)) errors.push("accelDegS2 должен быть больше 0.");
+        if (!(input.jerkDegS3 > 0)) errors.push("jerkDegS3 должен быть больше 0.");
+      }
+      if (!(input.controlDtMs > 0)) errors.push("DRIVE.controlPeriodMs должен быть больше 0.");
+      if (!(input.stopToleranceMm >= 0)) errors.push("DRIVE_STOP_TOLERANCE_MM не может быть отрицательным.");
+      return errors;
+    }
+
+    function makeInitialSample(targetWheelMm, wheelBaseMm, sign) {
+      return {
+        timeS: 0,
+        sample: 0,
+        wheelMm: 0,
+        angleDeg: 0,
+        signedAngleDeg: 0,
+        remainingWheelMm: targetWheelMm,
+        remainingAngleDeg: wheelMmToAngleDeg(targetWheelMm, wheelBaseMm),
+        output: 0,
+        signedOutput: 0,
+        accel: 0,
+        desiredAccel: 0,
+        stopDistanceWheelMm: 0,
+        stopDistanceAngleDeg: 0,
+        limit: 0,
+        braking: false,
+        sign
+      };
+    }
+
+    function simulateV0(input) {
+      const sign = input.angleDeg >= 0 ? 1 : -1;
+      const targetWheelMm = angleToWheelMm(input.angleDeg, input.wheelBaseMm);
+      const maxCmd = clamp(Math.abs(input.maxCmd), 1, 100);
+      const minCmd = Math.min(clamp(Math.abs(input.minCmd), 1, 100), maxCmd);
+      const rampMm = Math.max(input.rampMm, 1);
+      const toleranceMm = Math.max(input.stopToleranceMm, 0);
+      const stepMm = Math.max(0.25, targetWheelMm / 500);
+      const samples = [makeInitialSample(targetWheelMm, input.wheelBaseMm, sign)];
+
+      let brakeStart = null;
+      let previousCmd = minCmd;
+      let sampleIndex = 1;
+
+      for (let wheelMm = stepMm; wheelMm <= targetWheelMm + stepMm * 0.5; wheelMm += stepMm) {
+        wheelMm = Math.min(wheelMm, targetWheelMm);
+        const remainingWheelMm = Math.max(0, targetWheelMm - wheelMm);
+        const angleDeg = wheelMmToAngleDeg(wheelMm, input.wheelBaseMm);
+        const cmd = smoothstepCommand(wheelMm, remainingWheelMm, maxCmd, minCmd, rampMm);
+        const cmdSlope = (cmd - previousCmd) / stepMm;
+        const braking = remainingWheelMm <= rampMm;
+
+        if (braking && !brakeStart) {
+          brakeStart = {
+            sample: sampleIndex,
+            wheelMm,
+            angleDeg,
+            remainingWheelMm,
+            remainingAngleDeg: wheelMmToAngleDeg(remainingWheelMm, input.wheelBaseMm)
+          };
+        }
+
+        samples.push({
+          timeS: sampleIndex,
+          sample: sampleIndex,
+          wheelMm,
+          angleDeg,
+          signedAngleDeg: angleDeg * sign,
+          remainingWheelMm,
+          remainingAngleDeg: wheelMmToAngleDeg(remainingWheelMm, input.wheelBaseMm),
+          output: cmd,
+          signedOutput: cmd * sign,
+          accel: cmdSlope,
+          desiredAccel: cmdSlope,
+          stopDistanceWheelMm: rampMm,
+          stopDistanceAngleDeg: wheelMmToAngleDeg(rampMm, input.wheelBaseMm),
+          limit: maxCmd * sign,
+          braking,
+          sign
+        });
+
+        previousCmd = cmd;
+        sampleIndex += 1;
+        if (remainingWheelMm <= toleranceMm) break;
+      }
+
+      return finalizeSimulation(samples, input, {
+        model: "v0",
+        targetWheelMm,
+        brakeStart,
+        timeoutMs: 0,
+        stopReason: "distance profile",
+        unit: "cmd",
+        rampMm
+      });
+    }
+
+    function simulateV1V2(input) {
+      const model = input.model;
+      const sign = input.angleDeg >= 0 ? 1 : -1;
+      const targetWheelMm = angleToWheelMm(input.angleDeg, input.wheelBaseMm);
+      const maxSpeedMmS = Math.max(angularToWheelSpeed(input.maxAngularSpeedDegS, input.wheelBaseMm), 1);
+      const accelMmS2 = Math.max(angularToWheelSpeed(input.accelDegS2, input.wheelBaseMm), 1);
+      const jerkMmS3 = Math.max(angularToWheelSpeed(input.jerkDegS3, input.wheelBaseMm), 1);
+      const dtMs = Math.max(input.controlDtMs, 1);
+      const dtS = dtMs / 1000;
+      const toleranceMm = Math.max(input.stopToleranceMm, 0);
+      const timeoutMs = driveTimeoutMsByMm(targetWheelMm, maxSpeedMmS, accelMmS2, jerkMmS3);
+      const samples = [makeInitialSample(targetWheelMm, input.wheelBaseMm, sign)];
+
+      let timeMs = 0;
+      let wheelMm = 0;
+      let targetSpeed = 0;
+      let targetAccel = 0;
+      let brakeStart = null;
+      let guard = 0;
+      let stopReason = "target reached";
+
+      while (timeMs < timeoutMs && guard < 200000) {
+        guard += 1;
+        const remainingWheelMm = targetWheelMm - wheelMm;
+        if (remainingWheelMm <= toleranceMm + 0.001) break;
+
+        const stopDistance = sCurveStopDistance(targetSpeed, targetAccel, accelMmS2, jerkMmS3);
+        let speedLimit = maxSpeedMmS;
+        let wantedSpeed = maxSpeedMmS;
+        let desiredAccel = 0;
+        let braking = false;
+
+        if (model === "v2") {
+          speedLimit = speedLimitByRemainingDistance(remainingWheelMm, targetAccel, maxSpeedMmS, accelMmS2, jerkMmS3);
+          wantedSpeed = Math.min(maxSpeedMmS, speedLimit);
+          desiredAccel = clamp((wantedSpeed - targetSpeed) / dtS, -accelMmS2, accelMmS2);
+          braking = wantedSpeed < targetSpeed || desiredAccel < 0;
+        } else {
+          if (remainingWheelMm <= stopDistance + toleranceMm) {
+            desiredAccel = -accelMmS2;
+            braking = true;
+          } else if (targetSpeed < maxSpeedMmS) {
+            desiredAccel = accelMmS2;
+          }
+        }
+
+        if (braking && !brakeStart) {
+          brakeStart = {
+            timeS: timeMs / 1000,
+            wheelMm,
+            angleDeg: wheelMmToAngleDeg(wheelMm, input.wheelBaseMm),
+            remainingWheelMm,
+            remainingAngleDeg: wheelMmToAngleDeg(remainingWheelMm, input.wheelBaseMm)
+          };
+        }
+
+        targetAccel = approachFloat(targetAccel, desiredAccel, jerkMmS3 * dtS);
+        targetAccel = clamp(targetAccel, -accelMmS2, accelMmS2);
+        targetSpeed += targetAccel * dtS;
+
+        if (targetSpeed >= maxSpeedMmS) {
+          targetSpeed = maxSpeedMmS;
+          if (targetAccel > 0) targetAccel = 0;
+        } else if (targetSpeed <= 0) {
+          targetSpeed = 0;
+          if (targetAccel < 0) targetAccel = 0;
+        }
+
+        wheelMm += targetSpeed * dtS;
+        timeMs += dtMs;
+
+        const angleDeg = wheelMmToAngleDeg(wheelMm, input.wheelBaseMm);
+        samples.push({
+          timeS: timeMs / 1000,
+          sample: samples.length,
+          wheelMm,
+          angleDeg,
+          signedAngleDeg: angleDeg * sign,
+          remainingWheelMm: targetWheelMm - wheelMm,
+          remainingAngleDeg: wheelMmToAngleDeg(targetWheelMm - wheelMm, input.wheelBaseMm),
+          output: wheelMmToAngleDeg(targetSpeed, input.wheelBaseMm),
+          signedOutput: wheelMmToAngleDeg(targetSpeed, input.wheelBaseMm) * sign,
+          accel: wheelMmToAngleDeg(targetAccel, input.wheelBaseMm),
+          desiredAccel: wheelMmToAngleDeg(desiredAccel, input.wheelBaseMm),
+          stopDistanceWheelMm: stopDistance,
+          stopDistanceAngleDeg: wheelMmToAngleDeg(stopDistance, input.wheelBaseMm),
+          limit: wheelMmToAngleDeg(speedLimit, input.wheelBaseMm) * sign,
+          braking,
+          sign
+        });
+      }
+
+      if (timeMs >= timeoutMs) stopReason = "timeout";
+      else if (guard >= 200000) stopReason = "guard stop";
+
+      return finalizeSimulation(samples, input, {
+        model,
+        targetWheelMm,
+        brakeStart,
+        timeoutMs,
+        stopReason,
+        unit: "deg/s"
+      });
+    }
+
+    function finalizeSimulation(samples, input, meta) {
+      const sign = input.angleDeg >= 0 ? 1 : -1;
+      const finalSample = samples[samples.length - 1];
+      const peakOutput = samples.reduce((max, sample) => Math.max(max, Math.abs(sample.output)), 0);
+      const peakAccel = samples.reduce((max, sample) => Math.max(max, Math.abs(sample.accel)), 0);
+      const targetAngleAbs = Math.abs(input.angleDeg);
+
+      return {
+        ...meta,
+        samples,
+        sign,
+        targetAngleDeg: targetAngleAbs,
+        signedTargetAngleDeg: targetAngleAbs * sign,
+        finalAngleDeg: finalSample.angleDeg,
+        finalSignedAngleDeg: finalSample.signedAngleDeg,
+        finalWheelMm: finalSample.wheelMm,
+        peakOutput,
+        peakAccel,
+        reachedMax: peakOutput >= (input.model === "v0" ? input.maxCmd - 0.01 : Math.abs(input.maxAngularSpeedDegS) - 0.01),
+        totalTimeS: finalSample.timeS
+      };
+    }
+
+    function simulate(input) {
+      if (input.model === "v0") return simulateV0(input);
+      return simulateV1V2(input);
+    }
+
+    function formatNumber(value, digits = 0) {
+      if (!Number.isFinite(value)) return "-";
+      return value.toLocaleString("en-US", {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits
+      });
+    }
+
+    function stopReasonText(reason) {
+      if (reason === "target reached") return "цель достигнута";
+      if (reason === "distance profile") return "профиль по расстоянию";
+      if (reason === "timeout") return "таймаут";
+      if (reason === "guard stop") return "защита цикла";
+      return reason;
+    }
+
+    function niceTick(value) {
+      if (!Number.isFinite(value)) return "";
+      if (Math.abs(value - Math.round(value)) < 1e-6) {
+        return formatNumber(value, 0);
+      }
+      const absValue = Math.abs(value);
+      if (absValue >= 1000) return formatNumber(value, 0);
+      if (absValue >= 100) return formatNumber(value, 0);
+      if (absValue >= 10) return formatNumber(value, 1);
+      if (absValue >= 1) return formatNumber(value, 1);
+      return formatNumber(value, 2);
+    }
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.floor(rect.width * ratio));
+      const height = Math.max(1, Math.floor(rect.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawChart(canvas, series, options) {
+      const { ctx, width, height } = setupCanvas(canvas);
+      const margin = { left: 58, right: 18, top: 14, bottom: 38 };
+      const plotW = Math.max(10, width - margin.left - margin.right);
+      const plotH = Math.max(10, height - margin.top - margin.bottom);
+      let [xMin, xMax] = options.xRange;
+      let [yMin, yMax] = options.yRange;
+
+      if (options.yZero) {
+        yMin = Math.min(0, yMin);
+        yMax = Math.max(0, yMax);
+      }
+
+      if (xMin === xMax) xMax = xMin + 1;
+      if (yMin === yMax) yMax = yMin + 1;
+
+      const xToPx = value => margin.left + (value - xMin) * plotW / (xMax - xMin);
+      const yToPx = value => margin.top + plotH - (value - yMin) * plotH / (yMax - yMin);
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = colors.grid;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = colors.muted;
+      ctx.font = "12px Inter, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i <= 5; i += 1) {
+        const t = i / 5;
+        const y = margin.top + plotH * t;
+        const value = yMax - (yMax - yMin) * t;
+        ctx.beginPath();
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(margin.left + plotW, y);
+        ctx.stroke();
+        ctx.fillText(niceTick(value), margin.left - 8, y);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let i = 0; i <= 5; i += 1) {
+        const t = i / 5;
+        const x = margin.left + plotW * t;
+        const value = xMin + (xMax - xMin) * t;
+        ctx.beginPath();
+        ctx.moveTo(x, margin.top);
+        ctx.lineTo(x, margin.top + plotH);
+        ctx.stroke();
+        ctx.fillText(niceTick(value), x, margin.top + plotH + 9);
+      }
+
+      ctx.strokeStyle = colors.border;
+      ctx.beginPath();
+      ctx.rect(margin.left, margin.top, plotW, plotH);
+      ctx.stroke();
+
+      if (options.vMarkers) {
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        for (const marker of options.vMarkers) {
+          if (!Number.isFinite(marker.x)) continue;
+          const x = xToPx(marker.x);
+          ctx.strokeStyle = marker.color || colors.orange;
+          ctx.beginPath();
+          ctx.moveTo(x, margin.top);
+          ctx.lineTo(x, margin.top + plotH);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      for (const item of series) {
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = item.width || 2;
+        ctx.setLineDash(item.dash || []);
+        ctx.beginPath();
+        item.points.forEach((point, index) => {
+          const x = xToPx(point.x);
+          const y = yToPx(point.y);
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = colors.muted;
+      ctx.font = "12px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      if (options.xLabel) ctx.fillText(options.xLabel, margin.left + plotW / 2, height - 2);
+      if (options.yLabel) {
+        ctx.save();
+        ctx.translate(12, margin.top + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(options.yLabel, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    function renderModelPicker() {
+      const root = document.getElementById("modelPicker");
+      root.innerHTML = MODEL_DEFS.map(model => `
+        <div>
+          <input id="model-${model.key}" type="radio" name="model" value="${model.key}" ${state.model === model.key ? "checked" : ""}>
+          <label for="model-${model.key}">${model.label}</label>
+        </div>
+      `).join("");
+
+      root.querySelectorAll("input[name='model']").forEach(input => {
+        input.addEventListener("change", event => {
+          state.model = event.target.value;
+          renderFields();
+          render();
+        });
+      });
+    }
+
+    function renderFields() {
+      const root = document.getElementById("fields");
+      root.innerHTML = "";
+
+      for (const def of FIELD_DEFS) {
+        if (def.models && !def.models.includes(state.model)) continue;
+
+        const field = document.createElement("div");
+        field.className = "field";
+        field.innerHTML = `
+          <div class="field-head">
+            <label for="${def.key}Number">${def.label}</label>
+            <span class="unit">${def.unit}</span>
+          </div>
+          <div class="input-row">
+            <input id="${def.key}Range" type="range" min="${def.min}" max="${def.max}" step="${def.step}">
+            <input id="${def.key}Number" type="number" min="${def.min}" max="${def.max}" step="${def.step}">
+          </div>
+        `;
+        root.appendChild(field);
+
+        const range = field.querySelector(`#${def.key}Range`);
+        const number = field.querySelector(`#${def.key}Number`);
+        range.value = state[def.key];
+        number.value = state[def.key];
+
+        const setValue = value => {
+          const parsed = Number(value);
+          if (!Number.isFinite(parsed)) return;
+          state[def.key] = parsed;
+          range.value = parsed;
+          number.value = parsed;
+          render();
+        };
+
+        range.addEventListener("input", event => setValue(event.target.value));
+        number.addEventListener("input", event => setValue(event.target.value));
+      }
+    }
+
+    function renderCallPreview(sim) {
+      const modelDef = MODEL_DEFS.find(item => item.key === state.model) || MODEL_DEFS[0];
+      document.getElementById("profileTitle").textContent = modelDef.title;
+      document.getElementById("profileSubtitle").textContent = modelDef.subtitle;
+      document.getElementById("loopPreview").textContent = modelDef.loop;
+
+      const angle = Number(state.angleDeg.toFixed(1));
+      const wheelDistance = angleToWheelMm(state.angleDeg, state.wheelBaseMm);
+
+      if (state.model === "v0") {
+        document.getElementById("callPreview").textContent =
+`model = V0
+turnDeg(${angle}, ${Math.trunc(state.maxCmd)}, ${Number(state.rampMm.toFixed(1))});
+
+WHEEL_BASE_MM = ${state.wheelBaseMm}
+wheelDistanceMm = ${formatNumber(wheelDistance, 1)}
+DRIVE_MIN_CMD = ${Math.trunc(state.minCmd)}
+DRIVE_STOP_TOLERANCE_MM = ${state.stopToleranceMm}`;
+        return;
+      }
+
+      document.getElementById("callPreview").textContent =
+`model = ${state.model.toUpperCase()}
+turnDeg(${angle}, ${Math.trunc(state.maxAngularSpeedDegS)}, ${Number(state.accelDegS2.toFixed(1))}, ${Number(state.jerkDegS3.toFixed(1))});
+
+WHEEL_BASE_MM = ${state.wheelBaseMm}
+wheelDistanceMm = ${formatNumber(wheelDistance, 1)}
+wheelSpeedMmS = ${formatNumber(angularToWheelSpeed(state.maxAngularSpeedDegS, state.wheelBaseMm), 1)}
+wheelAccelMmS2 = ${formatNumber(angularToWheelSpeed(state.accelDegS2, state.wheelBaseMm), 1)}
+wheelJerkMmS3 = ${formatNumber(angularToWheelSpeed(state.jerkDegS3, state.wheelBaseMm), 1)}`;
+    }
+
+    function renderStats(sim) {
+      const modelDef = MODEL_DEFS.find(item => item.key === sim.model) || MODEL_DEFS[0];
+      const outputLabel = sim.model === "v0" ? "Пик команды" : "Пик скорости поворота";
+      const outputValue = sim.model === "v0" ? formatNumber(sim.peakOutput, 1) : `${formatNumber(sim.peakOutput, 1)} град/с`;
+      const timeStat = sim.model === "v0" ? ["Семплы", `${sim.samples.length}`] : ["Время", `${formatNumber(sim.totalTimeS, 2)} с`];
+
+      const stats = [
+        ["Версия", modelDef.label],
+        ["Целевой угол", `${formatNumber(sim.signedTargetAngleDeg, 1)} град`],
+        ["Итоговый угол", `${formatNumber(sim.finalSignedAngleDeg, 1)} град`],
+        ["Путь колеса", `${formatNumber(sim.targetWheelMm, 1)} мм`],
+        [outputLabel, outputValue],
+        ["Максимум достигнут", sim.reachedMax ? "да" : "нет"],
+        timeStat,
+        ["Начало торможения", sim.brakeStart ? `${formatNumber(sim.brakeStart.angleDeg * sim.sign, 1)} град` : "-"],
+        ["Остаток при торможении", sim.brakeStart ? `${formatNumber(sim.brakeStart.remainingAngleDeg, 1)} град` : "-"],
+        ["Ошибка финиша", `${formatNumber(sim.signedTargetAngleDeg - sim.finalSignedAngleDeg, 2)} град`],
+        ["Направление", sim.sign > 0 ? "левый + / правый -" : "левый - / правый +"],
+        ["Причина остановки", stopReasonText(sim.stopReason)]
+      ];
+
+      document.getElementById("stats").innerHTML = stats.map(([label, value]) => `
+        <div class="stat">
+          <div class="stat-label">${label}</div>
+          <div class="stat-value">${value}</div>
+        </div>
+      `).join("");
+
+      const pill = document.getElementById("resultPill");
+      const okStatus = sim.stopReason === "target reached" || sim.stopReason === "distance profile";
+      pill.textContent = stopReasonText(sim.stopReason);
+      pill.style.color = okStatus ? "var(--accent)" : "var(--red)";
+      pill.style.background = okStatus ? "rgba(11, 111, 133, 0.1)" : "rgba(180, 35, 24, 0.1)";
+    }
+
+    function points(samples, xKey, yKey) {
+      return samples.map(sample => ({ x: sample[xKey], y: sample[yKey] }));
+    }
+
+    function renderCharts(sim) {
+      const v0 = sim.model === "v0";
+      const samples = sim.samples;
+      const progressX = sim.sign > 0 ? [0, sim.targetAngleDeg] : [-sim.targetAngleDeg, 0];
+      const timeX = v0 ? [0, Math.max(1, samples.length - 1)] : [0, Math.max(0.1, sim.totalTimeS)];
+      const xTimeKey = v0 ? "sample" : "timeS";
+      const xTimeLabel = v0 ? "семпл" : "время, с";
+      const outputLabel = v0 ? "команда setSpeed" : "скорость поворота, град/с";
+      const outputMax = v0 ? state.maxCmd : Math.max(Math.abs(state.maxAngularSpeedDegS), sim.peakOutput);
+
+      document.getElementById("outputAngleTitle").textContent = v0 ? "Команда от угла" : "Скорость поворота от угла";
+      document.getElementById("outputTimeTitle").textContent = v0 ? "Команда" : "Скорость поворота";
+      document.getElementById("accelTitle").textContent = v0 ? "Наклон команды" : "Угловое ускорение";
+      document.getElementById("outputLegendText").textContent = v0 ? "команда setSpeed" : "скорость поворота";
+      document.getElementById("limitLegendText").textContent = v0 ? "максимальная команда" : "лимит скорости";
+      document.getElementById("outputTimeLegendText").textContent = v0 ? "setSpeed" : "град/с";
+      document.getElementById("accelLegendText").textContent = v0 ? "cmd/мм" : "целевое ускорение";
+      document.getElementById("desiredLegendText").textContent = v0 ? "cmd/мм" : "желаемое ускорение";
+      document.getElementById("brakeLegendText").textContent = v0 ? "окно ramp" : "тормозной путь";
+
+      drawChart(document.getElementById("outputAngleChart"), [
+        { color: colors.accent, points: points(samples, "signedAngleDeg", "signedOutput"), width: 2.5 },
+        { color: colors.muted, points: points(samples, "signedAngleDeg", "limit"), width: 1.5, dash: [6, 5] }
+      ], {
+        xRange: progressX,
+        yRange: sim.sign > 0 ? [0, Math.max(1, outputMax)] : [-Math.max(1, outputMax), 0],
+        xLabel: "угол робота, град",
+        yLabel: outputLabel,
+        yZero: true,
+        vMarkers: sim.brakeStart ? [{ x: sim.brakeStart.angleDeg * sim.sign, color: colors.orange }] : []
+      });
+
+      drawChart(document.getElementById("angleChart"), [
+        { color: colors.accent2, points: points(samples, xTimeKey, "signedAngleDeg"), width: 2.5 }
+      ], {
+        xRange: timeX,
+        yRange: progressX,
+        xLabel: xTimeLabel,
+        yLabel: "угол робота, град"
+      });
+
+      drawChart(document.getElementById("outputTimeChart"), [
+        { color: colors.accent, points: points(samples, xTimeKey, "signedOutput"), width: 2.5 }
+      ], {
+        xRange: timeX,
+        yRange: sim.sign > 0 ? [0, Math.max(1, outputMax)] : [-Math.max(1, outputMax), 0],
+        xLabel: xTimeLabel,
+        yLabel: outputLabel,
+        yZero: true
+      });
+
+      drawChart(document.getElementById("accelChart"), [
+        { color: colors.blue, points: points(samples, xTimeKey, "accel"), width: 2.5 },
+        { color: colors.muted, points: points(samples, xTimeKey, "desiredAccel"), width: 1.5, dash: [6, 5] }
+      ], {
+        xRange: timeX,
+        yRange: [-Math.max(0.1, sim.peakAccel), Math.max(0.1, sim.peakAccel)],
+        xLabel: xTimeLabel,
+        yLabel: v0 ? "cmd/мм" : "град/с^2"
+      });
+
+      drawChart(document.getElementById("brakeChart"), [
+        { color: colors.red, points: points(samples, "signedAngleDeg", "stopDistanceAngleDeg"), width: 2.5 },
+        { color: colors.accent2, points: points(samples, "signedAngleDeg", "remainingAngleDeg"), width: 2.5 }
+      ], {
+        xRange: progressX,
+        yRange: [0, Math.max(1, sim.targetAngleDeg)],
+        xLabel: "угол робота, град",
+        yLabel: "град",
+        yZero: true,
+        vMarkers: sim.brakeStart ? [{ x: sim.brakeStart.angleDeg * sim.sign, color: colors.orange }] : []
+      });
+    }
+
+    function downloadCsv() {
+      if (!lastSimulation) return;
+      const rows = [[
+        lastSimulation.model === "v0" ? "sample" : "time_s",
+        "angle_deg",
+        "signed_angle_deg",
+        "wheel_mm",
+        "remaining_angle_deg",
+        lastSimulation.model === "v0" ? "cmd" : "turn_rate_deg_s",
+        lastSimulation.model === "v0" ? "cmd_slope_per_mm" : "target_accel_deg_s2",
+        lastSimulation.model === "v0" ? "ramp_angle_deg" : "stop_distance_angle_deg",
+        "braking"
+      ].join(",")];
+
+      for (const sample of lastSimulation.samples) {
+        rows.push([
+          lastSimulation.model === "v0" ? sample.sample : sample.timeS,
+          sample.angleDeg,
+          sample.signedAngleDeg,
+          sample.wheelMm,
+          sample.remainingAngleDeg,
+          sample.output,
+          sample.accel,
+          sample.stopDistanceAngleDeg,
+          sample.braking ? 1 : 0
+        ].map(value => Number.isFinite(value) ? value.toFixed(6) : value).join(","));
+      }
+
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "turn_deg_profile.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function render() {
+      const errors = validate(state);
+      const statusBox = document.getElementById("statusBox");
+
+      if (errors.length) {
+        statusBox.style.display = "block";
+        statusBox.textContent = errors.join(" ");
+        return;
+      }
+
+      statusBox.style.display = "none";
+      const sim = simulate(state);
+      lastSimulation = sim;
+      renderCallPreview(sim);
+      renderStats(sim);
+      renderCharts(sim);
+    }
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      const selectedModel = state.model;
+      Object.assign(state, DEFAULTS);
+      state.model = selectedModel;
+      renderModelPicker();
+      renderFields();
+      render();
+    });
+
+    document.getElementById("csvButton").addEventListener("click", downloadCsv);
+
+    window.addEventListener("resize", () => {
+      if (lastSimulation) renderCharts(lastSimulation);
+    });
+
+    renderModelPicker();
+    renderFields();
+    render();
+  </script>
+</body>
+</html>

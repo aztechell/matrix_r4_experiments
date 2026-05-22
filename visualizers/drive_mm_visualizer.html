@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Визуализатор driveMm</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --soft: #f8fafc;
+      --border: #d7dde5;
+      --border-strong: #aab4c0;
+      --text: #16212b;
+      --muted: #62707f;
+      --accent: #0b6f85;
+      --accent-2: #1b7f4d;
+      --orange: #b45309;
+      --red: #b42318;
+      --blue: #2563eb;
+      --grid: #e5eaf0;
+      --shadow: 0 8px 28px rgba(27, 39, 51, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(292px, 360px) minmax(0, 1fr);
+      gap: 16px;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .controls {
+      align-self: start;
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls h1 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .section {
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented label {
+      display: block;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .segmented input:checked + label {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(11, 111, 133, 0.25);
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .field label {
+      min-width: 0;
+      font-weight: 650;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      text-align: right;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      outline: 2px solid rgba(11, 111, 133, 0.15);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .button {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      padding: 8px 11px;
+    }
+
+    .button:hover {
+      background: var(--soft);
+    }
+
+    .call {
+      overflow: auto;
+      margin: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #101820;
+      color: #d7f5e8;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre;
+    }
+
+    .note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(180, 35, 24, 0.25);
+      border-radius: 6px;
+      background: #fff4f2;
+      color: var(--red);
+      font-size: 13px;
+    }
+
+    .main {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .topbar p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(11, 111, 133, 0.1);
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .stat-label {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      margin-top: 2px;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chart-card {
+      min-width: 0;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 16px;
+      height: 3px;
+      border-radius: 3px;
+      background: currentColor;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 290px;
+    }
+
+    .wide canvas {
+      height: 330px;
+    }
+
+    @media (max-width: 1060px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+        max-height: none;
+      }
+
+      .stats {
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 10px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .stats,
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-card.wide {
+        grid-column: auto;
+      }
+
+      canvas,
+      .wide canvas {
+        height: 250px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="controls">
+      <h1>Визуализатор driveMm</h1>
+      <p class="subtitle">Эксперименты с профилями прямого движения для MatrixEncoderMotionV0 / V1 / V2.</p>
+
+      <section class="section">
+        <div class="section-title">Версия</div>
+        <div class="segmented" id="modelPicker"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Вызов</div>
+        <div id="fields"></div>
+        <div class="actions">
+          <button class="button" id="resetButton" type="button">Сброс</button>
+          <button class="button" id="csvButton" type="button">Скачать CSV</button>
+        </div>
+        <div class="status" id="statusBox"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Значения скетча</div>
+        <pre class="call" id="callPreview"></pre>
+        <p class="note">Синхронизация моторов здесь не симулируется: она зависит от живой ошибки левого и правого энкодера. График показывает общий профиль команды для обоих моторов.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Основной цикл</div>
+        <pre class="call" id="loopPreview"></pre>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <h2 id="profileTitle">Профиль команды driveMm</h2>
+          <p id="profileSubtitle">Симуляция повторяет расчетный профиль из Arduino-скетча.</p>
+        </div>
+        <div class="pill" id="resultPill">готово</div>
+      </section>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="chart-grid">
+        <article class="chart-card wide">
+          <div class="chart-head">
+            <h3 class="chart-title" id="speedDistanceTitle">Скорость от расстояния</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--accent);"><span class="swatch"></span><span id="speedLegendText">целевая скорость</span></span>
+              <span class="legend-item" style="color: var(--muted);"><span class="swatch"></span><span id="limitLegendText">лимит скорости</span></span>
+              <span class="legend-item" style="color: var(--orange);"><span class="swatch"></span>начало торможения</span>
+            </div>
+          </div>
+          <canvas id="speedDistanceChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">Позиция</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--accent-2);"><span class="swatch"></span>мм</span>
+            </div>
+          </div>
+          <canvas id="positionChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title" id="speedTimeTitle">Скорость</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--accent);"><span class="swatch"></span><span id="speedTimeLegendText">мм/с</span></span>
+            </div>
+          </div>
+          <canvas id="speedTimeChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title" id="accelTitle">Ускорение</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--blue);"><span class="swatch"></span>целевое ускорение</span>
+              <span class="legend-item" style="color: var(--muted);"><span class="swatch"></span>желаемое ускорение</span>
+            </div>
+          </div>
+          <canvas id="accelChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">Условие торможения</h3>
+            <div class="legend">
+              <span class="legend-item" style="color: var(--red);"><span class="swatch"></span>тормозной путь</span>
+              <span class="legend-item" style="color: var(--accent-2);"><span class="swatch"></span>остаток</span>
+            </div>
+          </div>
+          <canvas id="brakeChart"></canvas>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DEFAULTS = {
+      model: "v0",
+      distanceMm: 500,
+      maxCmd: 40,
+      minCmd: 12,
+      rampMm: 120,
+      maxSpeedMmS: 300,
+      accelMmS2: 2000,
+      jerkMmS3: 35000,
+      controlDtMs: 10,
+      stopToleranceMm: 1
+    };
+
+    const MODEL_DEFS = [
+      {
+        key: "v0",
+        label: "V0",
+        title: "Профиль MatrixEncoderMotionV0",
+        subtitle: "Профиль по расстоянию: smoothstep напрямую превращает путь по энкодерам в команду setSpeed.",
+        loop: `accelT = constrain(traveled / rampMm, 0, 1)
+decelT = constrain(remaining / rampMm, 0, 1)
+shape = min(smoothstep(accelT), smoothstep(decelT))
+
+cmd = minCmd + (maxCmd - minCmd) * shape
+setSpeed(cmd +/- syncCorrection)`
+      },
+      {
+        key: "current",
+        label: "V1",
+        title: "Профиль MatrixEncoderMotionV1",
+        subtitle: "Старая логика: переключение между разгоном и торможением через stopDistance.",
+        loop: `stopDistance = sCurveStopDistance(v, a)
+if (remaining <= stopDistance + tolerance)
+  desiredAccel = -accel;
+else if (targetSpeed < maxSpeed)
+  desiredAccel = accel;
+
+targetAccel = approachFloat(a, desiredAccel, jerk * dt)
+targetSpeed += targetAccel * dt`
+      },
+      {
+        key: "governor",
+        label: "V2",
+        title: "Профиль MatrixEncoderMotionV2",
+        subtitle: "Новая логика: разрешенная скорость считается по оставшемуся расстоянию, затем догоняется через accel/jerk.",
+        loop: `speedLimit = speedLimitByRemainingDistance(remaining)
+wantedSpeed = min(maxSpeed, speedLimit)
+desiredAccel = (wantedSpeed - targetSpeed) / dt
+desiredAccel = constrain(desiredAccel, -accel, accel)
+
+targetAccel = approachFloat(a, desiredAccel, jerk * dt)
+targetSpeed += targetAccel * dt`
+      }
+    ];
+
+    const FIELD_DEFS = [
+      {
+        key: "distanceMm",
+        label: "distanceMm",
+        unit: "мм",
+        min: -2000,
+        max: 2000,
+        step: 10
+      },
+      {
+        key: "maxCmd",
+        label: "maxCmd",
+        unit: "setSpeed",
+        min: 1,
+        max: 100,
+        step: 1,
+        models: ["v0"]
+      },
+      {
+        key: "minCmd",
+        label: "DRIVE_MIN_CMD",
+        unit: "setSpeed",
+        min: 1,
+        max: 100,
+        step: 1,
+        models: ["v0"]
+      },
+      {
+        key: "rampMm",
+        label: "rampMm",
+        unit: "мм",
+        min: 1,
+        max: 600,
+        step: 5,
+        models: ["v0"]
+      },
+      {
+        key: "maxSpeedMmS",
+        label: "maxSpeedMmS",
+        unit: "мм/с",
+        min: 10,
+        max: 1000,
+        step: 10,
+        models: ["current", "governor"]
+      },
+      {
+        key: "accelMmS2",
+        label: "accelMmS2",
+        unit: "мм/с^2",
+        min: 50,
+        max: 6000,
+        step: 50,
+        models: ["current", "governor"]
+      },
+      {
+        key: "jerkMmS3",
+        label: "jerkMmS3",
+        unit: "мм/с^3",
+        min: 1000,
+        max: 120000,
+        step: 500,
+        models: ["current", "governor"]
+      },
+      {
+        key: "controlDtMs",
+        label: "DRIVE.controlPeriodMs",
+        unit: "ms",
+        min: 1,
+        max: 50,
+        step: 1
+      },
+      {
+        key: "stopToleranceMm",
+        label: "DRIVE_STOP_TOLERANCE_MM",
+        unit: "мм",
+        min: 0,
+        max: 10,
+        step: 0.1
+      }
+    ];
+
+    const state = { ...DEFAULTS };
+    let lastSimulation = null;
+
+    const colors = {
+      accent: "#0b6f85",
+      accent2: "#1b7f4d",
+      orange: "#b45309",
+      red: "#b42318",
+      blue: "#2563eb",
+      muted: "#62707f",
+      grid: "#e5eaf0",
+      border: "#aab4c0",
+      text: "#16212b"
+    };
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function approachFloat(current, target, maxStep) {
+      if (current < target) {
+        current += maxStep;
+        if (current > target) current = target;
+      } else if (current > target) {
+        current -= maxStep;
+        if (current < target) current = target;
+      }
+      return current;
+    }
+
+    function sCurveStopDistance(speedMmS, accelMmS2, maxAccelMmS2, jerkMmS3) {
+      if (speedMmS <= 0) return 0;
+      const brakeDistance = speedMmS * speedMmS / (2 * maxAccelMmS2);
+      const accelChangeTime = (maxAccelMmS2 + Math.max(accelMmS2, 0)) / jerkMmS3;
+      const jerkReserve = speedMmS * accelChangeTime;
+      return brakeDistance + jerkReserve;
+    }
+
+    function driveTimeoutMsByMm(distanceMm, maxSpeedMmS, accelMmS2, jerkMmS3) {
+      const minimumTime = 2500;
+      const maximumTime = 15000;
+      const cruiseTimeMs = distanceMm * 1000 / maxSpeedMmS;
+      const rampTimeMs = maxSpeedMmS * 1000 / accelMmS2;
+      const jerkTimeMs = accelMmS2 * 1000 / jerkMmS3;
+      const estimatedTime = 1500 + cruiseTimeMs + rampTimeMs * 2 + jerkTimeMs * 4;
+      return clamp(Math.trunc(estimatedTime), minimumTime, maximumTime);
+    }
+
+    function smoothstep(t) {
+      return t * t * (3 - 2 * t);
+    }
+
+    function smoothstepCommand(traveledMm, remainingMm, maxCmd, minCmd, rampMm) {
+      const accelT = clamp(traveledMm / rampMm, 0, 1);
+      const decelT = clamp(remainingMm / rampMm, 0, 1);
+      const shape = Math.min(smoothstep(accelT), smoothstep(decelT));
+
+      return minCmd + (maxCmd - minCmd) * shape;
+    }
+
+    function speedLimitByRemainingDistance(remainingMm, currentAccelMmS2, maxSpeedMmS, accelMmS2, jerkMmS3) {
+      if (remainingMm <= 0) return 0;
+
+      let low = 0;
+      let high = maxSpeedMmS;
+
+      for (let i = 0; i < 28; i += 1) {
+        const mid = (low + high) / 2;
+        const stopDistance = sCurveStopDistance(mid, currentAccelMmS2, accelMmS2, jerkMmS3);
+
+        if (stopDistance <= remainingMm) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+
+      return low;
+    }
+
+    function validate(input) {
+      const errors = [];
+      if (!Number.isFinite(input.distanceMm) || input.distanceMm === 0) {
+        errors.push("distanceMm не должен быть равен нулю.");
+      }
+      if (input.model === "v0") {
+        if (!(input.maxCmd > 0)) errors.push("maxCmd должен быть больше 0.");
+        if (!(input.minCmd > 0)) errors.push("DRIVE_MIN_CMD должен быть больше 0.");
+        if (!(input.rampMm > 0)) errors.push("rampMm должен быть больше 0.");
+      } else {
+        if (!(input.maxSpeedMmS > 0)) errors.push("maxSpeedMmS должен быть больше 0.");
+        if (!(input.accelMmS2 > 0)) errors.push("accelMmS2 должен быть больше 0.");
+        if (!(input.jerkMmS3 > 0)) errors.push("jerkMmS3 должен быть больше 0.");
+      }
+      if (!(input.controlDtMs > 0)) errors.push("DRIVE.controlPeriodMs должен быть больше 0.");
+      if (!(input.stopToleranceMm >= 0)) errors.push("DRIVE_STOP_TOLERANCE_MM не может быть отрицательным.");
+      return errors;
+    }
+
+    function simulateV0(input) {
+      const distanceSign = input.distanceMm >= 0 ? 1 : -1;
+      const targetMm = Math.abs(input.distanceMm);
+      const maxCmd = clamp(Math.abs(input.maxCmd), 1, 100);
+      const minCmd = Math.min(clamp(Math.abs(input.minCmd), 1, 100), maxCmd);
+      const rampMm = Math.max(input.rampMm, 1);
+      const toleranceMm = Math.max(input.stopToleranceMm, 0);
+      const stepMm = Math.max(0.5, targetMm / 500);
+      const samples = [];
+
+      let brakeStart = null;
+      let previousCmd = minCmd;
+      let index = 0;
+
+      for (let positionMm = 0; positionMm <= targetMm; positionMm += stepMm) {
+        const remainingMm = Math.max(0, targetMm - positionMm);
+        const cmd = smoothstepCommand(positionMm, remainingMm, maxCmd, minCmd, rampMm);
+        const cmdSlope = index === 0 ? 0 : (cmd - previousCmd) / stepMm;
+        const braking = remainingMm <= rampMm;
+
+        if (braking && !brakeStart) {
+          brakeStart = {
+            timeS: index,
+            positionMm,
+            remainingMm,
+            stopDistanceMm: rampMm
+          };
+        }
+
+        samples.push({
+          timeS: index,
+          positionMm,
+          signedPositionMm: positionMm * distanceSign,
+          remainingMm,
+          speedMmS: cmd,
+          signedSpeedMmS: cmd * distanceSign,
+          accelMmS2: cmdSlope,
+          desiredAccelMmS2: cmdSlope,
+          stopDistanceMm: rampMm,
+          speedLimitMmS: maxCmd,
+          wantedSpeedMmS: cmd,
+          braking
+        });
+
+        previousCmd = cmd;
+        index += 1;
+
+        if (remainingMm <= toleranceMm) {
+          break;
+        }
+      }
+
+      const lastSample = samples[samples.length - 1];
+      const peakCmd = samples.reduce((max, sample) => Math.max(max, Math.abs(sample.speedMmS)), 0);
+
+      return {
+        samples,
+        targetMm,
+        distanceSign,
+        timeoutMs: 0,
+        stopReason: "distance profile",
+        brakeStart,
+        reachedMaxSpeed: peakCmd >= maxCmd - 0.01,
+        peakSpeed: peakCmd,
+        peakAccel: samples.reduce((max, sample) => Math.max(max, Math.abs(sample.accelMmS2)), 0),
+        finalPositionMm: lastSample.positionMm,
+        finalSignedPositionMm: lastSample.signedPositionMm,
+        totalTimeS: 0,
+        rampMm,
+        model: "v0"
+      };
+    }
+
+    function simulateDrive(input) {
+      const model = input.model || "governor";
+      if (model === "v0") {
+        return simulateV0(input);
+      }
+
+      const distanceSign = input.distanceMm >= 0 ? 1 : -1;
+      const targetMm = Math.abs(input.distanceMm);
+      const maxSpeedMmS = Math.max(Math.abs(input.maxSpeedMmS), 1);
+      const accelMmS2 = Math.max(Math.abs(input.accelMmS2), 1);
+      const jerkMmS3 = Math.max(Math.abs(input.jerkMmS3), 1);
+      const dtMs = Math.max(input.controlDtMs, 1);
+      const dtS = dtMs / 1000;
+      const toleranceMm = Math.max(input.stopToleranceMm, 0);
+      const timeoutMs = driveTimeoutMsByMm(targetMm, maxSpeedMmS, accelMmS2, jerkMmS3);
+      const samples = [];
+
+      let timeMs = 0;
+      let positionMm = 0;
+      let targetSpeed = 0;
+      let targetAccel = 0;
+      let brakeStart = null;
+      let reachedMaxSpeed = false;
+      let stopReason = "target reached";
+      let guard = 0;
+
+      samples.push({
+        timeS: 0,
+        positionMm: 0,
+        signedPositionMm: 0,
+        remainingMm: targetMm,
+        speedMmS: 0,
+        signedSpeedMmS: 0,
+        accelMmS2: 0,
+        desiredAccelMmS2: 0,
+        stopDistanceMm: 0,
+        speedLimitMmS: 0,
+        wantedSpeedMmS: 0,
+        braking: false
+      });
+
+      while (timeMs < timeoutMs && guard < 200000) {
+        guard += 1;
+        const remainingBefore = targetMm - positionMm;
+        if (remainingBefore <= toleranceMm + 0.001) {
+          break;
+        }
+
+        const remainingForLimit = Math.max(0, remainingBefore);
+        const stopDistance = sCurveStopDistance(targetSpeed, targetAccel, accelMmS2, jerkMmS3);
+        let speedLimit = maxSpeedMmS;
+        let wantedSpeed = maxSpeedMmS;
+        let desiredAccel = 0;
+        let braking = false;
+
+        if (model === "governor") {
+          speedLimit = speedLimitByRemainingDistance(remainingForLimit, targetAccel, maxSpeedMmS, accelMmS2, jerkMmS3);
+          wantedSpeed = Math.min(maxSpeedMmS, speedLimit);
+          desiredAccel = clamp((wantedSpeed - targetSpeed) / dtS, -accelMmS2, accelMmS2);
+          braking = wantedSpeed < targetSpeed || desiredAccel < 0;
+        } else {
+          if (remainingBefore <= stopDistance + toleranceMm) {
+            desiredAccel = -accelMmS2;
+            braking = true;
+          } else if (targetSpeed < maxSpeedMmS) {
+            desiredAccel = accelMmS2;
+          }
+        }
+
+        if (braking && !brakeStart) {
+          brakeStart = {
+            timeS: timeMs / 1000,
+            positionMm,
+            remainingMm: remainingBefore,
+            stopDistanceMm: stopDistance
+          };
+        }
+
+        targetAccel = approachFloat(targetAccel, desiredAccel, jerkMmS3 * dtS);
+        targetAccel = clamp(targetAccel, -accelMmS2, accelMmS2);
+        targetSpeed += targetAccel * dtS;
+
+        if (targetSpeed >= maxSpeedMmS) {
+          targetSpeed = maxSpeedMmS;
+          reachedMaxSpeed = true;
+          if (targetAccel > 0) targetAccel = 0;
+        } else if (targetSpeed <= 0) {
+          targetSpeed = 0;
+          if (targetAccel < 0) targetAccel = 0;
+        }
+
+        positionMm += targetSpeed * dtS;
+        timeMs += dtMs;
+
+        samples.push({
+          timeS: timeMs / 1000,
+          positionMm,
+          signedPositionMm: positionMm * distanceSign,
+          remainingMm: targetMm - positionMm,
+          speedMmS: targetSpeed,
+          signedSpeedMmS: targetSpeed * distanceSign,
+          accelMmS2: targetAccel,
+          desiredAccelMmS2: desiredAccel,
+          stopDistanceMm: stopDistance,
+          speedLimitMmS: speedLimit,
+          wantedSpeedMmS: wantedSpeed,
+          braking
+        });
+      }
+
+      if (timeMs >= timeoutMs) {
+        stopReason = "timeout";
+      } else if (guard >= 200000) {
+        stopReason = "guard stop";
+      }
+
+      const peakSpeed = samples.reduce((max, sample) => Math.max(max, Math.abs(sample.speedMmS)), 0);
+      const peakAccel = samples.reduce((max, sample) => Math.max(max, Math.abs(sample.accelMmS2)), 0);
+      const finalSample = samples[samples.length - 1];
+
+      return {
+        samples,
+        targetMm,
+        distanceSign,
+        timeoutMs,
+        stopReason,
+        brakeStart,
+        reachedMaxSpeed,
+        peakSpeed,
+        peakAccel,
+        finalPositionMm: finalSample.positionMm,
+        finalSignedPositionMm: finalSample.signedPositionMm,
+        totalTimeS: finalSample.timeS,
+        model
+      };
+    }
+
+    function formatNumber(value, digits = 0) {
+      if (!Number.isFinite(value)) return "-";
+      return value.toLocaleString("en-US", {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits
+      });
+    }
+
+    function stopReasonText(reason) {
+      if (reason === "target reached") return "цель достигнута";
+      if (reason === "distance profile") return "профиль по расстоянию";
+      if (reason === "timeout") return "таймаут";
+      if (reason === "guard stop") return "защита цикла";
+      return reason;
+    }
+
+    function niceTick(value) {
+      if (!Number.isFinite(value)) return "";
+      if (Math.abs(value - Math.round(value)) < 1e-6) {
+        return formatNumber(value, 0);
+      }
+      const absValue = Math.abs(value);
+      if (absValue >= 1000) return formatNumber(value, 0);
+      if (absValue >= 100) return formatNumber(value, 0);
+      if (absValue >= 10) return formatNumber(value, 1);
+      if (absValue >= 1) return formatNumber(value, 1);
+      return formatNumber(value, 2);
+    }
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.floor(rect.width * ratio));
+      const height = Math.max(1, Math.floor(rect.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function rangeFromSeries(series, axis, fallbackMin, fallbackMax) {
+      const values = [];
+      for (const item of series) {
+        for (const point of item.points) {
+          const value = point[axis];
+          if (Number.isFinite(value)) values.push(value);
+        }
+      }
+      if (!values.length) return [fallbackMin, fallbackMax];
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (min === max) {
+        const pad = Math.max(1, Math.abs(min) * 0.1);
+        min -= pad;
+        max += pad;
+      }
+      return [min, max];
+    }
+
+    function drawChart(canvas, series, options) {
+      const { ctx, width, height } = setupCanvas(canvas);
+      const margin = { left: 58, right: 18, top: 14, bottom: 38 };
+      const plotW = Math.max(10, width - margin.left - margin.right);
+      const plotH = Math.max(10, height - margin.top - margin.bottom);
+
+      let [xMin, xMax] = options.xRange || rangeFromSeries(series, "x", 0, 1);
+      let [yMin, yMax] = options.yRange || rangeFromSeries(series, "y", 0, 1);
+
+      if (options.yZero) {
+        yMin = Math.min(0, yMin);
+        yMax = Math.max(0, yMax);
+      }
+
+      const xToPx = value => margin.left + (value - xMin) * plotW / (xMax - xMin);
+      const yToPx = value => margin.top + plotH - (value - yMin) * plotH / (yMax - yMin);
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = colors.grid;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = colors.muted;
+      ctx.font = "12px Inter, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const gridCount = 5;
+      for (let i = 0; i <= gridCount; i += 1) {
+        const t = i / gridCount;
+        const y = margin.top + plotH * t;
+        const value = yMax - (yMax - yMin) * t;
+        ctx.beginPath();
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(margin.left + plotW, y);
+        ctx.stroke();
+        ctx.fillText(niceTick(value), margin.left - 8, y);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let i = 0; i <= gridCount; i += 1) {
+        const t = i / gridCount;
+        const x = margin.left + plotW * t;
+        const value = xMin + (xMax - xMin) * t;
+        ctx.beginPath();
+        ctx.moveTo(x, margin.top);
+        ctx.lineTo(x, margin.top + plotH);
+        ctx.stroke();
+        ctx.fillText(niceTick(value), x, margin.top + plotH + 9);
+      }
+
+      ctx.strokeStyle = colors.border;
+      ctx.beginPath();
+      ctx.rect(margin.left, margin.top, plotW, plotH);
+      ctx.stroke();
+
+      if (options.vMarkers) {
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        for (const marker of options.vMarkers) {
+          if (!Number.isFinite(marker.x)) continue;
+          const x = xToPx(marker.x);
+          ctx.strokeStyle = marker.color || colors.orange;
+          ctx.beginPath();
+          ctx.moveTo(x, margin.top);
+          ctx.lineTo(x, margin.top + plotH);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      for (const item of series) {
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = item.width || 2;
+        ctx.setLineDash(item.dash || []);
+        ctx.beginPath();
+        item.points.forEach((point, index) => {
+          const x = xToPx(point.x);
+          const y = yToPx(point.y);
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      if (options.xLabel || options.yLabel) {
+        ctx.fillStyle = colors.muted;
+        ctx.font = "12px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        if (options.xLabel) ctx.fillText(options.xLabel, margin.left + plotW / 2, height - 2);
+        if (options.yLabel) {
+          ctx.save();
+          ctx.translate(12, margin.top + plotH / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(options.yLabel, 0, 0);
+          ctx.restore();
+        }
+      }
+    }
+
+    function renderFields() {
+      const root = document.getElementById("fields");
+      root.innerHTML = "";
+
+      for (const def of FIELD_DEFS) {
+        if (def.models && !def.models.includes(state.model)) {
+          continue;
+        }
+
+        const field = document.createElement("div");
+        field.className = "field";
+        field.innerHTML = `
+          <div class="field-head">
+            <label for="${def.key}Number">${def.label}</label>
+            <span class="unit">${def.unit}</span>
+          </div>
+          <div class="input-row">
+            <input id="${def.key}Range" type="range" min="${def.min}" max="${def.max}" step="${def.step}">
+            <input id="${def.key}Number" type="number" min="${def.min}" max="${def.max}" step="${def.step}">
+          </div>
+        `;
+        root.appendChild(field);
+
+        const range = field.querySelector(`#${def.key}Range`);
+        const number = field.querySelector(`#${def.key}Number`);
+        range.value = state[def.key];
+        number.value = state[def.key];
+
+        const setValue = value => {
+          const parsed = Number(value);
+          if (!Number.isFinite(parsed)) return;
+          state[def.key] = parsed;
+          range.value = parsed;
+          number.value = parsed;
+          render();
+        };
+
+        range.addEventListener("input", event => setValue(event.target.value));
+        number.addEventListener("input", event => setValue(event.target.value));
+      }
+    }
+
+    function renderModelPicker() {
+      const root = document.getElementById("modelPicker");
+      root.innerHTML = MODEL_DEFS.map(model => `
+        <div>
+          <input id="model-${model.key}" type="radio" name="model" value="${model.key}" ${state.model === model.key ? "checked" : ""}>
+          <label for="model-${model.key}">${model.label}</label>
+        </div>
+      `).join("");
+
+      root.querySelectorAll("input[name='model']").forEach(input => {
+        input.addEventListener("change", event => {
+          state.model = event.target.value;
+          renderFields();
+          render();
+        });
+      });
+    }
+
+    function renderStats(sim) {
+      const modelDef = MODEL_DEFS.find(item => item.key === sim.model) || MODEL_DEFS[0];
+      const stats = sim.model === "v0"
+        ? [
+          ["Версия", modelDef.label],
+          ["Дистанция", `${formatNumber(sim.finalSignedPositionMm, 1)} мм`],
+          ["Пик команды", `${formatNumber(sim.peakSpeed, 1)}`],
+          ["Разгон/торможение", `${formatNumber(sim.rampMm, 1)} мм`],
+          ["Максимум достигнут", sim.reachedMaxSpeed ? "да" : "нет"],
+          ["Начало торможения", sim.brakeStart ? `${formatNumber(sim.brakeStart.positionMm, 1)} мм` : "-"],
+          ["Остаток при торможении", sim.brakeStart ? `${formatNumber(sim.brakeStart.remainingMm, 1)} мм` : "-"],
+          ["Ошибка финиша", `${formatNumber(sim.targetMm - sim.finalPositionMm, 2)} мм`],
+          ["Семплы", `${sim.samples.length}`],
+          ["Направление", sim.distanceSign > 0 ? "вперед" : "назад"],
+          ["Причина остановки", stopReasonText(sim.stopReason)]
+        ]
+        : [
+          ["Версия", modelDef.label],
+          ["Время", `${formatNumber(sim.totalTimeS, 2)} с`],
+          ["Дистанция", `${formatNumber(sim.finalSignedPositionMm, 1)} мм`],
+          ["Пик скорости", `${formatNumber(sim.peakSpeed, 1)} мм/с`],
+          ["Пик ускорения", `${formatNumber(sim.peakAccel, 0)} мм/с^2`],
+          ["Максимум достигнут", sim.reachedMaxSpeed ? "да" : "нет"],
+          ["Таймаут", `${formatNumber(sim.timeoutMs / 1000, 2)} с`],
+          ["Начало торможения", sim.brakeStart ? `${formatNumber(sim.brakeStart.positionMm, 1)} мм` : "-"],
+          ["Остаток при торможении", sim.brakeStart ? `${formatNumber(sim.brakeStart.remainingMm, 1)} мм` : "-"],
+          ["Ошибка финиша", `${formatNumber(sim.targetMm - sim.finalPositionMm, 2)} мм`],
+          ["Семплы", `${sim.samples.length}`],
+          ["Направление", sim.distanceSign > 0 ? "вперед" : "назад"],
+          ["Причина остановки", stopReasonText(sim.stopReason)]
+        ];
+
+      document.getElementById("stats").innerHTML = stats.map(([label, value]) => `
+        <div class="stat">
+          <div class="stat-label">${label}</div>
+          <div class="stat-value">${value}</div>
+        </div>
+      `).join("");
+
+      const pill = document.getElementById("resultPill");
+      pill.textContent = stopReasonText(sim.stopReason);
+      const okStatus = sim.stopReason === "target reached" || sim.stopReason === "distance profile";
+      pill.style.color = okStatus ? "var(--accent)" : "var(--red)";
+      pill.style.background = okStatus
+        ? "rgba(11, 111, 133, 0.1)"
+        : "rgba(180, 35, 24, 0.1)";
+    }
+
+    function renderCallPreview() {
+      const modelDef = MODEL_DEFS.find(item => item.key === state.model) || MODEL_DEFS[0];
+      const distance = Math.trunc(state.distanceMm);
+      const speed = Math.trunc(state.maxSpeedMmS);
+      const accel = Number(state.accelMmS2.toFixed(1));
+      const jerk = Number(state.jerkMmS3.toFixed(1));
+      document.getElementById("profileTitle").textContent = modelDef.title;
+      document.getElementById("profileSubtitle").textContent = modelDef.subtitle;
+      document.getElementById("loopPreview").textContent = modelDef.loop;
+      if (state.model === "v0") {
+        document.getElementById("callPreview").textContent =
+`model = ${modelDef.label}
+driveMm(${distance}, ${Math.trunc(state.maxCmd)}, ${Number(state.rampMm.toFixed(1))});
+
+DRIVE_MIN_CMD = ${Math.trunc(state.minCmd)}
+DRIVE.controlPeriodMs = ${state.controlDtMs}
+DRIVE_STOP_TOLERANCE_MM = ${state.stopToleranceMm}`;
+        return;
+      }
+
+      document.getElementById("callPreview").textContent =
+`model = ${modelDef.label}
+driveMm(${distance}, ${speed}, ${accel}, ${jerk});
+
+DRIVE.controlPeriodMs = ${state.controlDtMs}
+DRIVE_STOP_TOLERANCE_MM = ${state.stopToleranceMm}`;
+    }
+
+    function renderCharts(sim) {
+      const samples = sim.samples;
+      const byTime = key => samples.map(sample => ({ x: sample.timeS, y: sample[key] }));
+      const byDistance = key => samples.map(sample => ({ x: sample.positionMm, y: sample[key] }));
+      const v0Mode = sim.model === "v0";
+      const xTime = v0Mode
+        ? [0, Math.max(1, samples.length - 1)]
+        : [0, Math.max(0.1, sim.totalTimeS)];
+      const xDistance = [0, Math.max(1, sim.targetMm)];
+      const outputLabel = v0Mode ? "команда setSpeed" : "скорость, мм/с";
+      const timeLabel = v0Mode ? "семпл" : "время, с";
+
+      document.getElementById("speedDistanceTitle").textContent = v0Mode ? "Команда от расстояния" : "Скорость от расстояния";
+      document.getElementById("speedTimeTitle").textContent = v0Mode ? "Команда" : "Скорость";
+      document.getElementById("accelTitle").textContent = v0Mode ? "Наклон команды" : "Ускорение";
+      document.getElementById("speedLegendText").textContent = v0Mode ? "команда setSpeed" : "целевая скорость";
+      document.getElementById("limitLegendText").textContent = v0Mode ? "максимальная команда" : "лимит скорости";
+      document.getElementById("speedTimeLegendText").textContent = v0Mode ? "setSpeed" : "мм/с";
+
+      const speedDistanceSeries = [
+        { color: colors.accent, points: byDistance("speedMmS"), width: 2.5 }
+      ];
+
+      if (sim.model === "governor" || sim.model === "v0") {
+        speedDistanceSeries.push({
+          color: colors.muted,
+          points: byDistance("speedLimitMmS"),
+          width: 1.5,
+          dash: [6, 5]
+        });
+      }
+
+      drawChart(document.getElementById("speedDistanceChart"), speedDistanceSeries, {
+        xRange: xDistance,
+        yRange: [0, Math.max(1, v0Mode ? state.maxCmd : state.maxSpeedMmS, sim.peakSpeed)],
+        xLabel: "расстояние, мм",
+        yLabel: outputLabel,
+        yZero: true,
+        vMarkers: sim.brakeStart ? [{ x: sim.brakeStart.positionMm, color: colors.orange }] : []
+      });
+
+      drawChart(document.getElementById("positionChart"), [
+        { color: colors.accent2, points: byTime("signedPositionMm"), width: 2.5 }
+      ], {
+        xRange: xTime,
+        yRange: state.distanceMm >= 0
+          ? [0, Math.max(1, sim.targetMm)]
+          : [-Math.max(1, sim.targetMm), 0],
+        xLabel: timeLabel,
+        yLabel: "позиция, мм"
+      });
+
+      drawChart(document.getElementById("speedTimeChart"), [
+        { color: colors.accent, points: byTime("signedSpeedMmS"), width: 2.5 }
+      ], {
+        xRange: xTime,
+        yRange: state.distanceMm >= 0
+          ? [0, Math.max(1, v0Mode ? state.maxCmd : state.maxSpeedMmS, sim.peakSpeed)]
+          : [-Math.max(1, v0Mode ? state.maxCmd : state.maxSpeedMmS, sim.peakSpeed), 0],
+        xLabel: timeLabel,
+        yLabel: outputLabel
+      });
+
+      drawChart(document.getElementById("accelChart"), [
+        { color: colors.blue, points: byTime("accelMmS2"), width: 2.5 },
+        { color: colors.muted, points: byTime("desiredAccelMmS2"), width: 1.5, dash: [6, 5] }
+      ], {
+        xRange: xTime,
+        yRange: v0Mode
+          ? [-Math.max(0.1, sim.peakAccel), Math.max(0.1, sim.peakAccel)]
+          : [-Math.max(1, state.accelMmS2), Math.max(1, state.accelMmS2)],
+        xLabel: timeLabel,
+        yLabel: v0Mode ? "cmd/мм" : "ускорение, мм/с^2"
+      });
+
+      drawChart(document.getElementById("brakeChart"), [
+        { color: colors.red, points: byDistance("stopDistanceMm"), width: 2.5 },
+        { color: colors.accent2, points: byDistance("remainingMm"), width: 2.5 }
+      ], {
+        xRange: xDistance,
+        yRange: [0, Math.max(1, sim.targetMm)],
+        xLabel: "расстояние, мм",
+        yLabel: "мм",
+        yZero: true,
+        vMarkers: sim.brakeStart ? [{ x: sim.brakeStart.positionMm, color: colors.orange }] : []
+      });
+    }
+
+    function downloadCsv() {
+      if (!lastSimulation) return;
+      const rows = [];
+
+      if (lastSimulation.model === "v0") {
+        rows.push([
+          "sample",
+          "position_mm",
+          "signed_position_mm",
+          "remaining_mm",
+          "cmd",
+          "signed_cmd",
+          "cmd_slope_per_mm",
+          "ramp_mm",
+          "braking"
+        ].join(","));
+      } else {
+        rows.push([
+          "time_s",
+          "position_mm",
+          "signed_position_mm",
+          "remaining_mm",
+          "speed_mm_s",
+          "signed_speed_mm_s",
+          "accel_mm_s2",
+          "desired_accel_mm_s2",
+          "stop_distance_mm",
+          "speed_limit_mm_s",
+          "wanted_speed_mm_s",
+          "braking"
+        ].join(","));
+      }
+
+      for (const sample of lastSimulation.samples) {
+        const row = lastSimulation.model === "v0"
+          ? [
+            sample.timeS,
+            sample.positionMm,
+            sample.signedPositionMm,
+            sample.remainingMm,
+            sample.speedMmS,
+            sample.signedSpeedMmS,
+            sample.accelMmS2,
+            sample.stopDistanceMm,
+            sample.braking ? 1 : 0
+          ]
+          : [
+            sample.timeS,
+            sample.positionMm,
+            sample.signedPositionMm,
+            sample.remainingMm,
+            sample.speedMmS,
+            sample.signedSpeedMmS,
+            sample.accelMmS2,
+            sample.desiredAccelMmS2,
+            sample.stopDistanceMm,
+            sample.speedLimitMmS,
+            sample.wantedSpeedMmS,
+            sample.braking ? 1 : 0
+          ];
+
+        rows.push(row.map(value => Number.isFinite(value) ? value.toFixed(6) : value).join(","));
+      }
+
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "drive_mm_profile.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function render() {
+      const errors = validate(state);
+      const statusBox = document.getElementById("statusBox");
+      renderCallPreview();
+
+      if (errors.length) {
+        statusBox.style.display = "block";
+        statusBox.textContent = errors.join(" ");
+        return;
+      }
+
+      statusBox.style.display = "none";
+      const sim = simulateDrive(state);
+      lastSimulation = sim;
+      renderStats(sim);
+      renderCharts(sim);
+    }
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      const selectedModel = state.model;
+      Object.assign(state, DEFAULTS);
+      state.model = selectedModel;
+      renderModelPicker();
+      renderFields();
+      render();
+    });
+
+    document.getElementById("csvButton").addEventListener("click", downloadCsv);
+
+    window.addEventListener("resize", () => {
+      if (lastSimulation) renderCharts(lastSimulation);
+    });
+
+    renderModelPicker();
+    renderFields();
+    render();
+  </script>
+</body>
+</html>
